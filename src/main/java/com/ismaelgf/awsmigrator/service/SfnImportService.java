@@ -3,15 +3,8 @@ package com.ismaelgf.awsmigrator.service;
 import static com.ismaelgf.awsmigrator.constant.Constants.LOCALSTACK_ACCOUNT_ID;
 import static com.ismaelgf.awsmigrator.constant.Constants.SFN_PREFIX;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ismaelgf.awsmigrator.service.model.AwsImportType;
-import java.io.IOException;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -21,6 +14,9 @@ import software.amazon.awssdk.services.sfn.SfnClient;
 import software.amazon.awssdk.services.sfn.model.CreateStateMachineRequest;
 import software.amazon.awssdk.services.sfn.model.DescribeStateMachineRequest;
 import software.amazon.awssdk.services.sfn.model.StateMachineListItem;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -81,7 +77,7 @@ public class SfnImportService implements AwsImportService {
   }
 
 
-  public static String removeComments(String jsonString) throws IOException {
+  public static String removeComments(String jsonString) {
     ObjectMapper mapper = new ObjectMapper();
     JsonNode rootNode = mapper.readTree(jsonString);
     removeCommentsRecursive(rootNode);
@@ -91,15 +87,8 @@ public class SfnImportService implements AwsImportService {
   private static void removeCommentsRecursive(JsonNode node) {
     if (node.isObject()) {
       ObjectNode objectNode = (ObjectNode) node;
-      Iterator<Entry<String, JsonNode>> fields = objectNode.fields();
-      while (fields.hasNext()) {
-        Map.Entry<String, JsonNode> entry = fields.next();
-        if (entry.getKey().equals("Comment")) {
-          fields.remove();
-        } else {
-          removeCommentsRecursive(entry.getValue());
-        }
-      }
+      objectNode.remove("Comment");
+      objectNode.values().forEach(SfnImportService::removeCommentsRecursive);
     } else if (node.isArray()) {
       for (JsonNode item : node) {
         removeCommentsRecursive(item);
